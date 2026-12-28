@@ -1,16 +1,13 @@
-# CDG Browser — versão 1.2
+# CDG Browser — versão 1.3
 
-Navegador Android independente com interface adaptável a celulares.
+Correção da sobreposição da barra de navegação do Android.
 
-## Ajustes da versão 1.2
-- Barras superior, de endereço e inferior dimensionadas em dp.
-- Medidas compactas para telas estreitas.
-- Área da página usa o espaço restante da tela.
-- Teclado redimensiona a janela (`adjustResize`) sem cobrir a barra de endereço.
-- Barras de status e navegação do Android permanecem visíveis.
-- Logo CDG mantida no cabeçalho e como ícone do aplicativo.
+## Ajuste da versão 1.3
+- Detecta os insets da barra de navegação do Android.
+- Reserva espaço inferior dentro da janela do navegador.
+- A barra inferior do CDG Browser fica acima dos botões/gestos do sistema.
+- Compatível com Android 6+ usando APIs de insets adequadas à versão.
 
 ## Compilar
-Envie os arquivos mantendo a estrutura e execute o workflow em Actions. O artefato esperado é `CDG-Browser-APK`, contendo `app-debug.apk`.
-
-O app ocupa a área de trabalho disponível do Android, como Chrome; não é uma janela flutuante.
+Envie os arquivos mantendo a estrutura e execute o workflow no GitHub Actions.
+Baixe o artefato `CDG-Browser-APK` e instale o `app-debug.apk`.

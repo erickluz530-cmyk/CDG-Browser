@@ -153,7 +153,26 @@ public class MainActivity extends Activity {
         addBottom("▢", () -> showTabs(), bottomHeight);
         addBottom("☰", () -> showMenu(bottom), bottomHeight);
         root.addView(bottom, new LinearLayout.LayoutParams(-1, dp(bottomHeight)));
+
+        // Android 15+ draws apps edge-to-edge by default (targetSdk 35).
+        // Reserve the system navigation-bar area so Android's Back/Home/Recents
+        // buttons never cover the browser's bottom toolbar.
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int navBottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                navBottom = insets.getInsets(
+                    WindowInsets.Type.navigationBars() | WindowInsets.Type.displayCutout()
+                ).bottom;
+            } else {
+                navBottom = insets.getSystemWindowInsetBottom();
+            }
+            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                view.getPaddingRight(), navBottom);
+            return insets;
+        });
+
         setContentView(root);
+        root.requestApplyInsets();
     }
     private void addBottom(String s, Runnable r, int height) {
         TextView t = button(s, 21);
