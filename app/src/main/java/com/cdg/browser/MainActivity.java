@@ -65,30 +65,103 @@ public class MainActivity extends Activity {
         v.setPadding(dp(10), dp(8), dp(10), dp(8)); return v;
     }
     private void buildShell() {
-        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        // Interface responsiva: barras do Android visíveis e área da página
+        // redimensionada quando o teclado aparece.
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+
+        final int screenWidthDp = getResources().getConfiguration().screenWidthDp;
+        final boolean compactPhone = screenWidthDp < 360;
+        final int brandHeight = compactPhone ? 44 : 48;
+        final int addressBarHeight = compactPhone ? 50 : 54;
+        final int bottomHeight = compactPhone ? 46 : 50;
+        final int logoSize = compactPhone ? 32 : 36;
+
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(dark ? navy : Color.WHITE);
-        toolbar = new LinearLayout(this); toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(8),dp(8),dp(8),dp(8));
+
+        // Cabeçalho da marca + botão de abas.
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        brandRow.setPadding(dp(10), dp(3), dp(8), dp(3));
+        brandRow.setBackgroundColor(dark ? navy : Color.rgb(246,248,251));
+        ImageView logo = new ImageView(this);
+        try { logo.setImageDrawable(getResources().getDrawable(com.cdg.browser.R.drawable.cdg_logo)); }
+        catch (Exception ignored) { logo.setImageResource(android.R.drawable.ic_menu_view); }
+        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        brandRow.addView(logo, new LinearLayout.LayoutParams(dp(logoSize), dp(logoSize)));
+        TextView brand = button("CDG Browser", compactPhone ? 15 : 16);
+        brand.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        brand.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        brandRow.addView(brand, new LinearLayout.LayoutParams(0, dp(brandHeight), 1));
+        TextView tabsButton = button("▢ " + tabs.size(), 16);
+        tabsButton.setContentDescription("Ver guias abertas");
+        tabsButton.setOnClickListener(v -> showTabs());
+        brandRow.addView(tabsButton, new LinearLayout.LayoutParams(dp(compactPhone ? 58 : 66), dp(brandHeight)));
+        root.addView(brandRow, new LinearLayout.LayoutParams(-1, dp(brandHeight)));
+
+        // Barra de endereço em linha própria, com espaço suficiente para tocar e digitar.
+        toolbar = new LinearLayout(this);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        toolbar.setPadding(dp(6), dp(3), dp(6), dp(3));
         toolbar.setBackgroundColor(dark ? navy : Color.rgb(246,248,251));
-        TextView home = button("⌂",22); home.setOnClickListener(v -> showHome());
-        toolbar.addView(home);
-        address = new EditText(this); address.setSingleLine(true); address.setTextSize(14);
-        address.setHint("Pesquisar ou digitar endereço"); address.setImeOptions(EditorInfo.IME_ACTION_GO);
-        address.setPadding(dp(12),0,dp(12),0); address.setBackgroundColor(dark?Color.rgb(39,52,69):Color.WHITE);
-        address.setTextColor(dark?Color.WHITE:navy); address.setHintTextColor(Color.GRAY);
-        toolbar.addView(address,new LinearLayout.LayoutParams(0,dp(44),1));
-        address.setOnEditorActionListener((v, action, event) -> { if(action==EditorInfo.IME_ACTION_GO){navigate(address.getText().toString()); ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(address.getWindowToken(),0); return true;} return false;});
-        TextView menu = button("⋮",24); menu.setOnClickListener(v -> showMenu(menu));
-        toolbar.addView(menu);
-        root.addView(toolbar);
-        pageHost = new FrameLayout(this); root.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));
-        bottom = new LinearLayout(this); bottom.setGravity(Gravity.CENTER); bottom.setBackgroundColor(dark?navy:Color.rgb(246,248,251));
-        addBottom("‹",()->goBack()); addBottom("›",()->goForward()); addBottom("+",()->newTab("https://www.google.com"));
-        addBottom("▢",()->showTabs()); addBottom("☰",()->showMenu(bottom));
-        root.addView(bottom);
+        TextView home = button("⌂", 22);
+        home.setOnClickListener(v -> showHome());
+        toolbar.addView(home, new LinearLayout.LayoutParams(dp(compactPhone ? 38 : 42), dp(addressBarHeight)));
+
+        address = new EditText(this);
+        address.setSingleLine(true);
+        address.setTextSize(compactPhone ? 13 : 14);
+        address.setHint("Pesquisar ou digitar endereço");
+        address.setImeOptions(EditorInfo.IME_ACTION_GO);
+        address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        address.setSelectAllOnFocus(false);
+        address.setFocusable(true);
+        address.setFocusableInTouchMode(true);
+        address.setMinHeight(dp(addressBarHeight));
+        address.setGravity(Gravity.CENTER_VERTICAL);
+        address.setPadding(dp(10), 0, dp(8), 0);
+        address.setBackgroundColor(dark ? Color.rgb(39,52,69) : Color.WHITE);
+        address.setTextColor(dark ? Color.WHITE : navy);
+        address.setHintTextColor(Color.GRAY);
+        toolbar.addView(address, new LinearLayout.LayoutParams(0, dp(addressBarHeight), 1));
+        address.setOnEditorActionListener((v, action, event) -> {
+            if (action == EditorInfo.IME_ACTION_GO || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER)) {
+                navigate(address.getText().toString());
+                ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(address.getWindowToken(), 0);
+                address.clearFocus();
+                return true;
+            }
+            return false;
+        });
+        TextView menu = button("⋮", 24);
+        menu.setOnClickListener(v -> showMenu(menu));
+        toolbar.addView(menu, new LinearLayout.LayoutParams(dp(compactPhone ? 38 : 42), dp(addressBarHeight)));
+        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(addressBarHeight)));
+
+        pageHost = new FrameLayout(this);
+        root.addView(pageHost, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER);
+        bottom.setBackgroundColor(dark ? navy : Color.rgb(246,248,251));
+        addBottom("‹", () -> goBack(), bottomHeight);
+        addBottom("›", () -> goForward(), bottomHeight);
+        addBottom("+", () -> newTab("https://www.google.com"), bottomHeight);
+        addBottom("▢", () -> showTabs(), bottomHeight);
+        addBottom("☰", () -> showMenu(bottom), bottomHeight);
+        root.addView(bottom, new LinearLayout.LayoutParams(-1, dp(bottomHeight)));
         setContentView(root);
     }
-    private void addBottom(String s, Runnable r) { TextView t=button(s,22); bottom.addView(t,new LinearLayout.LayoutParams(0,dp(52),1)); t.setOnClickListener(v->r.run()); }
+    private void addBottom(String s, Runnable r, int height) {
+        TextView t = button(s, 21);
+        t.setMinHeight(dp(height));
+        t.setContentDescription("Navegação " + s);
+        bottom.addView(t, new LinearLayout.LayoutParams(0, dp(height), 1));
+        t.setOnClickListener(v -> r.run());
+    }
     private WebView makeWebView() {
         WebView w = new WebView(this);
         w.getSettings().setJavaScriptEnabled(true);
@@ -140,11 +213,8 @@ public class MainActivity extends Activity {
 
                 addContentView(fullscreenContainer, new ViewGroup.LayoutParams(-1, -1));
                 videoUiHandler.post(videoUiUpdater);
-                root.setVisibility(View.GONE);
-                getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+                // Não ocultar barras do sistema nem destruir a navegação do navegador.
+                // O vídeo fica em uma camada temporária; o botão X e o botão Voltar saem dela.
             }
             @Override public void onHideCustomView() { hideFullscreenVideo(); }
             @Override public void onProgressChanged(WebView view, int progress) {
@@ -170,7 +240,18 @@ public class MainActivity extends Activity {
         WebView w=makeWebView(); tabs.add(w); active=tabs.size()-1;
         pageHost.removeAllViews(); pageHost.addView(w,new FrameLayout.LayoutParams(-1,-1));
         if(url!=null)w.loadUrl(url);
+        refreshTabCounter();
     }
+    private void refreshTabCounter() {
+        if (root == null || root.getChildCount() == 0) return;
+        View top = root.getChildAt(0);
+        if (top instanceof LinearLayout) {
+            LinearLayout row = (LinearLayout) top;
+            if (row.getChildCount() >= 3 && row.getChildAt(2) instanceof TextView)
+                ((TextView) row.getChildAt(2)).setText("▢ " + tabs.size());
+        }
+    }
+
     private void navigate(String raw){
         String s=raw.trim(); if(s.isEmpty())return;
         if(!s.matches("(?i)^[a-z][a-z0-9+.-]*://.*")) {
@@ -190,7 +271,7 @@ public class MainActivity extends Activity {
     private void showTabs(){
         String[] names=new String[tabs.size()]; for(int i=0;i<tabs.size();i++) names[i]="Aba "+(i+1)+(tabs.get(i).getUrl()==null?"":" — "+tabs.get(i).getUrl());
         new AlertDialog.Builder(this).setTitle("Abas abertas").setItems(names,(d,which)->{active=which;pageHost.removeAllViews();pageHost.addView(current(),new FrameLayout.LayoutParams(-1,-1));address.setText(current().getUrl());})
-        .setPositiveButton("Nova aba",(d,w)->newTab("https://www.google.com")).setNegativeButton("Fechar aba atual",(d,w)->{if(tabs.size()>1){pageHost.removeView(current());current().destroy();tabs.remove(active);active=Math.max(0,active-1);pageHost.removeAllViews();pageHost.addView(current(),new FrameLayout.LayoutParams(-1,-1));}}).show();
+        .setPositiveButton("Nova aba",(d,w)->newTab("https://www.google.com")).setNegativeButton("Fechar aba atual",(d,w)->{if(tabs.size()>1){pageHost.removeView(current());current().destroy();tabs.remove(active);active=Math.max(0,active-1);pageHost.removeAllViews();pageHost.addView(current(),new FrameLayout.LayoutParams(-1,-1));refreshTabCounter();}}).show();
     }
     private void showMenu(View anchor){
         String[] items={"Favoritar página","Favoritos","Histórico","Downloads","Não registrar histórico","Tema claro/escuro","Recarregar"};
@@ -232,7 +313,8 @@ public class MainActivity extends Activity {
         fullscreenVideoView = null;
         fullscreenContainer = null;
         root.setVisibility(View.VISIBLE);
-        getWindow().getDecorView().setSystemUiVisibility(savedSystemUiVisibility);
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         if (fullscreenCallback != null) {
             fullscreenCallback.onCustomViewHidden();
             fullscreenCallback = null;
