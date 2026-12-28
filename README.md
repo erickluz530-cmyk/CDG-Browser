@@ -32,3 +32,15 @@ Aplicativo independente criado do zero como navegador Android com Android WebVie
 5. O APK de depuração ficará em `app/build/outputs/apk/debug/app-debug.apk`.
 
 O APK Samsung enviado foi tratado apenas como referência do produto; este projeto não incorpora código, bibliotecas ou serviços proprietários Samsung.
+
+
+## Compilar APK pelo GitHub Actions (sem Android Studio local)
+
+1. Crie um repositório no GitHub chamado `CDG-Browser`.
+2. Envie todo o conteúdo desta pasta para a branch `main` (incluindo a pasta oculta `.github`).
+3. No GitHub, abra a aba **Actions**.
+4. Selecione **Build CDG Browser APK** e clique em **Run workflow** (ou aguarde o build após enviar um commit).
+5. Quando terminar, abra a execução e baixe o artefato **CDG-Browser-debug-apk**.
+6. Dentro do ZIP do artefato estará `app-debug.apk`, que pode ser instalado em um dispositivo Android.
+
+O workflow compila um APK de depuração, não assinado para distribuição na Play Store.
